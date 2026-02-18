@@ -1,0 +1,15 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: "test"
+  annotations:
+    argocd/app-name: 'vm-gitops-delivery'
+    kubernetes.io/instance: "test"
+spec:
+  type: service
+  lifecycle: production
+  owner: user:guest
+links:
+    - url: https://test-route-default.apps.your-cluster.com
+      title: Open Web Page
+      icon: dashboard

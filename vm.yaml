@@ -1,0 +1,52 @@
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: test
+  namespace: dev-namespace
+  labels:
+    app: test
+spec:
+  running: true
+  template:
+    metadata:
+      labels:
+        kubevirt.io/vm: test
+        app: test
+    spec:
+      domain:
+        resources:
+          requests:
+            cpu: ${{ '1' if parameters.size == 'Small' else '2' if parameters.size == 'Medium' else '4' }}
+            memory: ${{ '2Gi' if parameters.size == 'Small' else '4Gi' if parameters.size == 'Medium' else '8Gi' }}
+          limits:
+            cpu: ${{ '1' if parameters.size == 'Small' else '2' if parameters.size == 'Medium' else '4' }}
+            memory: ${{ '2Gi' if parameters.size == 'Small' else '4Gi' if parameters.size == 'Medium' else '8Gi' }}
+        devices:
+          disks:
+            - diskbus: virtio
+              name: containerdisk
+            - diskbus: virtio
+              name: cloudinitdisk
+          interfaces:
+            - masquerade: {}
+              name: default
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: containerdisk
+          dataVolume:
+            options:
+              sourceRef: 
+                kind: DataSource
+                name: fedora
+                namespace: openshift-virtualization-os-images
+        - cloudInitNoCloud:
+            userData: |
+              #cloud-config
+              runcmd:
+                - dnf install -y httpd
+                - systemctl enable --now httpd
+                - echo "<html><body style='font-family:sans-serif; text-align:center; padding-top:50px;'><h1>VM provisioned using Red Hat Advanced Developer Suite</h1><p>Resources: ${{ '1' if parameters.size == 'Small' else '2' if parameters.size == 'Medium' else '4' }} CPU | ${{ '2Gi' if parameters.size == 'Small' else '4Gi' if parameters.size == 'Medium' else '8Gi' }} RAM</p></body></html>" > /var/www/html/index.html
+          name: cloudinitdisk
+
